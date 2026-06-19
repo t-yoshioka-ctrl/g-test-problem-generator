@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>G検定 問題生成ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        textarea, input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: 'Segoe UI', sans-serif;
+            resize: vertical;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.2);
+        }
+
+        textarea {
+            min-height: 150px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .problems-container {
+            margin-top: 30px;
+        }
+
+        .problem {
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .problem-number {
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .problem-text {
+            font-weight: 600;
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .options {
+            margin-left: 10px;
+        }
+
+        .option {
+            padding: 10px;
+            margin: 8px 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .option:hover {
+            border-color: #667eea;
+            background: #f0f5ff;
+        }
+
+        .option.correct {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .option.selected {
+            border-color: #667eea;
+            background: #e8f0ff;
+        }
+
+        .option.incorrect {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        .answer-hint {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3cd;
+            border-left: 3px solid #ffc107;
+            border-radius: 3px;
+            font-size: 13px;
+            color: #856404;
+            display: none;
+        }
+
+        .answer-hint.show {
+            display: block;
+        }
+
+        .problem-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .problem-actions button {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .stats {
+            background: #f0f5ff;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .knowledge-base-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        .knowledge-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .knowledge-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+
+        .knowledge-item.selected {
+            background: #e8f0ff;
+            border-color: #667eea;
+        }
+
+        .knowledge-item h3 {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .knowledge-item p {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .modal-body {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .copy-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px 16px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 4px solid #28a745;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .tabs {
+                flex-wrap: nowrap;
+            }
+
+            .tab-btn {
+                flex: 1;
+                min-width: 80px;
+                padding: 10px 8px;
+                font-size: 13px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .knowledge-base-list {
+                grid-template-columns: 1fr;
+            }
+
+            .problem {
+                padding: 15px;
+            }
+
+            .problem-text {
+                font-size: 15px;
+            }
+
+            .option {
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 G検定 問題生成ツール</h1>
+            <p>ノート内容や知識ベースから自動で四択問題を生成します</p>
+        </div>
+
+        <div class="content">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('custom')">📝 ノートから生成</button>
+                <button class="tab-btn" onclick="switchTab('knowledge')">🧠 知識ベース</button>
+                <button class="tab-btn" onclick="switchTab('results')">📊 問題一覧</button>
+            </div>
+
+            <!-- タブ1: ノート内容から問題生成 -->
+            <div id="custom" class="tab-content active">
+                <div class="form-group">
+                    <label for="noteContent">📋 OneNote/ノートの内容を貼り付け</label>
+                    <textarea id="noteContent" placeholder="ここにノートの内容をコピー&ペーストしてください。複数段落、見出し、リストなど、どんな形式でもOKです。例：&#10;【機械学習の基礎】&#10;• 教師あり学習：ラベル付きデータを使用&#10;• 教師なし学習：クラスタリングなど&#10;• 強化学習：報酬を通じて学習"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="problemCount">生成する問題数</label>
+                    <input type="number" id="problemCount" value="5" min="1" max="50">
+                </div>
+
+                <div class="form-group">
+                    <label for="difficulty">難易度</label>
+                    <select id="difficulty">
+                        <option value="basic">基本問題（初級）</option>
+                        <option value="intermediate">標準問題（中級）</option>
+                        <option value="advanced">応用問題（上級）</option>
+                        <option value="mixed">混合</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" id="generateBtn" onclick="generateFromNote()">
+                        📝 問題を生成
+                    </button>
+                    <button class="btn-secondary" onclick="clearNoteInput()">クリア</button>
+                </div>
+
+                <div class="success-message" id="successMessage">✓ 問題が生成されました！「問題一覧」タブでご確認ください。</div>
+            </div>
+
+            <!-- タブ2: 知識ベースから問題生成 -->
+            <div id="knowledge" class="tab-content">
+                <div class="form-group">
+                    <label>📚 学習トピックを選択（複数選択可）</label>
+                    <div class="knowledge-base-list" id="knowledgeList"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="kbProblemCount">生成する問題数</label>
+                    <input type="number" id="kbProblemCount" value="5" min="1" max="50">
+                </div>
+
+                <div class="form-group">
+                    <label for="kbDifficulty">難易度</label>
+                    <select id="kbDifficulty">
+                        <option value="basic">基本問題（初級）</option>
+                        <option value="intermediate">標準問題（中級）</option>
+                        <option value="advanced">応用問題（上級）</option>
+                        <option value="mixed">混合</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" id="generateKBBtn" onclick="generateFromKnowledgeBase()">🧠 知識ベースから生成</button>
+                </div>
+
+                <div class="success-message" id="successMessageKB">✓ 問題が生成されました！「問題一覧」タブでご確認ください。</div>
+            </div>
+
+            <!-- タブ3: 問題一覧 -->
+            <div id="results" class="tab-content">
+                <div id="statsContainer" class="stats" style="display: none;">
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="totalProblems">0</div>
+                            <div class="stat-label">総問題数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="correctCount">0</div>
+                            <div class="stat-label">正解数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="scorePercentage">0%</div>
+                            <div class="stat-label">正答率</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="resetAllProblems()">すべてリセット</button>
+                    <button class="btn-secondary" onclick="exportProblems()">📥 問題をエクスポート</button>
+                </div>
+
+                <div class="problems-container" id="problemsContainer">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>まだ問題がありません。「ノートから生成」または「知識ベース」で問題を作成してください。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 削除確認モーダル -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content">
+            <div class="modal-header">本当に削除しますか？</div>
+            <div class="modal-body">
+                この問題を削除します。この操作は元に戻せません。
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('deleteModal')">キャンセル</button>
+                <button class="btn-primary" onclick="confirmDelete()">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
