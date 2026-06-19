@@ -93,7 +93,7 @@
             color: #333;
         }
 
-        textarea, input[type="text"], input[type="number"], select {
+        textarea, input[type="text"], input[type="password"], input[type="number"], select {
             width: 100%;
             padding: 12px;
             border: 1px solid #ddd;
@@ -151,6 +151,79 @@
 
         .btn-secondary:hover {
             background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .auth-info {
+            background: #e8f0ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .auth-info.authorized {
+            background: #d4edda;
+            border-left-color: #28a745;
+        }
+
+        .auth-status {
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        .auth-status.success {
+            color: #155724;
+        }
+
+        .auth-status.error {
+            color: #721c24;
+        }
+
+        .items-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .item {
+            background: white;
+            padding: 12px;
+            border-radius: 5px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+
+        .item:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+
+        .item.selected {
+            background: #e8f0ff;
+            border-color: #667eea;
         }
 
         .problems-container {
@@ -405,11 +478,6 @@
             100% { transform: rotate(360deg); }
         }
 
-        .copy-btn {
-            padding: 6px 12px;
-            font-size: 12px;
-        }
-
         .success-message {
             background: #d4edda;
             color: #155724;
@@ -425,6 +493,21 @@
             animation: slideIn 0.3s ease-out;
         }
 
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px 16px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 4px solid #dc3545;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
         @keyframes slideIn {
             from {
                 opacity: 0;
@@ -434,6 +517,18 @@
                 opacity: 1;
                 transform: translateY(0);
             }
+        }
+
+        .info-box {
+            background: #cfe2ff;
+            border: 1px solid #b6d4fe;
+            border-left: 4px solid #0d6efd;
+            padding: 12px;
+            border-radius: 5px;
+            font-size: 13px;
+            color: #084298;
+            margin-bottom: 15px;
+            line-height: 1.5;
         }
 
         @media (max-width: 600px) {
@@ -479,6 +574,10 @@
             .option {
                 font-size: 13px;
             }
+
+            .items-list {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -491,16 +590,96 @@
 
         <div class="content">
             <div class="tabs">
-                <button class="tab-btn active" onclick="switchTab('custom')">📝 ノートから生成</button>
+                <button class="tab-btn active" onclick="switchTab('onenote')">☁️ OneNote</button>
+                <button class="tab-btn" onclick="switchTab('custom')">📝 ノートから生成</button>
                 <button class="tab-btn" onclick="switchTab('knowledge')">🧠 知識ベース</button>
                 <button class="tab-btn" onclick="switchTab('results')">📊 問題一覧</button>
             </div>
 
+            <!-- タブ0: OneNote連携 -->
+            <div id="onenote" class="tab-content active">
+                <div class="form-group">
+                    <label>🔐 Microsoft OneDrive/OneNote</label>
+                    <div class="info-box">
+                        ℹ️ Microsoft Graph APIを使用してOneNoteのデータを取得します。
+                        <br>先に個人用アクセストークンを設定してください。
+                    </div>
+                    <div class="auth-info" id="authInfo">
+                        <div class="auth-status">未認証</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="accessToken">🔑 アクセストークン</label>
+                    <input type="password" id="accessToken" placeholder="Microsoft Graph APIのアクセストークンを入力">
+                    <small style="display: block; margin-top: 5px; color: #666;">
+                        📌 取得方法: <a href="https://developer.microsoft.com/ja-jp/graph/graph-explorer" target="_blank" style="color: #667eea;">Graph Explorer</a> でトークンを取得してください
+                    </small>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-success" id="loginBtn" onclick="authenticateWithToken()">
+                        🔓 トークンを設定
+                    </button>
+                    <button class="btn-danger" id="logoutBtn" onclick="logoutMicrosoft()" style="display: none;">
+                        ログアウト
+                    </button>
+                </div>
+
+                <div id="notebookSection" style="display: none;">
+                    <div class="info-box" style="margin-top: 20px;">
+                        📌 ノートブック→セクション→ページの順に選択してください
+                    </div>
+
+                    <div class="form-group">
+                        <label>📓 OneNoteノートブック</label>
+                        <div class="items-list" id="notebooksList"></div>
+                    </div>
+
+                    <div class="form-group" id="sectionGroup" style="display: none;">
+                        <label>📂 セクション</label>
+                        <div class="items-list" id="sectionsList"></div>
+                    </div>
+
+                    <div class="form-group" id="pageGroup" style="display: none;">
+                        <label>📖 ページ</label>
+                        <div class="items-list" id="pagesList"></div>
+                    </div>
+
+                    <div class="form-group" id="problemConfigGroup" style="display: none;">
+                        <label for="oneProblemCount">生成する問題数</label>
+                        <input type="number" id="oneProblemCount" value="5" min="1" max="50">
+                    </div>
+
+                    <div class="form-group" id="difficultyGroup" style="display: none;">
+                        <label for="oneDifficulty">難易度</label>
+                        <select id="oneDifficulty">
+                            <option value="basic">基本問題（初級）</option>
+                            <option value="intermediate">標準問題（中級）</option>
+                            <option value="advanced">応用問題（上級）</option>
+                            <option value="mixed">混合</option>
+                        </select>
+                    </div>
+
+                    <div class="button-group" id="generateGroup" style="display: none;">
+                        <button class="btn-primary" id="generateOneNoteBtn" onclick="generateFromOneNote()">
+                            📝 OneNoteから問題を生成
+                        </button>
+                    </div>
+
+                    <div class="success-message" id="successMessageOneNote">✓ 問題が生成されました！「問題一覧」タブでご確認ください。</div>
+                    <div class="error-message" id="errorMessageOneNote"></div>
+                </div>
+
+                <div class="error-message" id="authErrorMessage" style="margin-top: 20px;"></div>
+                <div class="success-message" id="authSuccessMessage" style="margin-top: 20px;"></div>
+            </div>
+
             <!-- タブ1: ノート内容から問題生成 -->
-            <div id="custom" class="tab-content active">
+            <div id="custom" class="tab-content">
                 <div class="form-group">
                     <label for="noteContent">📋 OneNote/ノートの内容を貼り付け</label>
-                    <textarea id="noteContent" placeholder="ここにノートの内容をコピー&ペーストしてください。複数段落、見出し、リストなど、どんな形式でもOKです。例：&#10;【機械学習の基礎】&#10;• 教師あり学習：ラベル付きデータを使用&#10;• 教師なし学習：クラスタリングなど&#10;• 強化学習：報酬を通じて学習"></textarea>
+                    <textarea id="noteContent" placeholder="ここにノートの内容をコピー&ペーストしてください。複数段落、見出し、リストなど、どんな形式でもOKです。"></textarea>
                 </div>
 
                 <div class="form-group">
@@ -588,7 +767,7 @@
                 <div class="problems-container" id="problemsContainer">
                     <div class="empty-state">
                         <div class="empty-state-icon">📭</div>
-                        <p>まだ問題がありません。「ノートから生成」または「知識ベース」で問題を作成してください。</p>
+                        <p>まだ問題がありません。「OneNote」「ノートから生成」または「知識ベース」で問題を作成してください。</p>
                     </div>
                 </div>
             </div>
@@ -609,6 +788,7 @@
         </div>
     </div>
 
+    <script src="script-onenote.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
